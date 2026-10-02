@@ -16,7 +16,7 @@ const sourceLabel = { ai: "AI 生成", inherited: "傳承自他人", template: "
       <div class="photos"><img v-for="p in data.photos" :key="p.id" :src="`/api/photos/${p.file}`" alt="" /></div>
       <PlaceActions :place-id="id" @uploaded="refresh()" />
     </div>
-    <h3>活動單</h3>
+    <h3>活動單 <NuxtLink v-if="data.sheets.length" class="btn alt noprint" :to="`/print/${data.place.id}`">🖨 排成 A4 剪開版</NuxtLink></h3>
     <p v-if="!data.sheets.length" class="muted">還沒有活動單，選一個年齡層來生成。</p>
     <NuxtLink v-for="s in data.sheets" :key="s.id" :to="`/sheets/${s.id}`" style="text-decoration:none;color:inherit">
       <div class="card"><b>{{ s.title }}</b> <span class="tag">{{ AGE_LABEL[s.ageBand] }}</span>
