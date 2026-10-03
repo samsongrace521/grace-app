@@ -1,2 +1,1 @@
-import { listSheets } from "../../utils/store";
-export default defineEventHandler(() => listSheets());
+export default defineEventHandler(async (event) => (await getStore(event)).listSheets());

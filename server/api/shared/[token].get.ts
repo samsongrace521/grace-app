@@ -1,6 +1,6 @@
-import { getSheetByToken } from "../../utils/store";
 export default defineEventHandler(async (event) => {
-  const s = await getSheetByToken(getRouterParam(event, "token")!);
+  const s = await (await getStore(event, { anonymous: true })).getSheetByToken(getRouterParam(event, "token")!);
   if (!s) throw createError({ statusCode: 404, statusMessage: "not found" });
-  return s;
+  // Public view: never expose the owner's place id or share token.
+  return { ...s, placeId: "", shareToken: null };
 });

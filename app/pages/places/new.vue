@@ -21,7 +21,7 @@ async function submit() {
     const place = await $fetch<{ id: string }>("/api/places", { method: "POST", body: { name: name.value, category: category.value, notes: notes.value, ...pos.value } });
     if (files.value.length) {
       const fd = new FormData();
-      files.value.forEach((f) => fd.append("files", f));
+      for (const f of files.value) fd.append("files", await resizeImage(f));
       await $fetch(`/api/places/${place.id}/photos`, { method: "POST", body: fd });
     }
     await navigateTo(`/places/${place.id}`);

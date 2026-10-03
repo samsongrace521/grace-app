@@ -2,7 +2,7 @@
 import { AGE_LABEL, MISSION_LABEL, type Mission, type Sheet } from "#shared/types";
 
 type Rating = "fun" | "ok" | "bad";
-const props = defineProps<{ sheet: Sheet; readOnly?: boolean }>();
+const props = defineProps<{ sheet: Sheet; readOnly?: boolean; shareToken?: string }>();
 
 const s = ref<Sheet>(structuredClone(toRaw(props.sheet)));
 const checked = ref<Record<string, boolean>>({});
@@ -26,8 +26,14 @@ async function share() {
   link.value = `${location.origin}/s/${token}`;
 }
 async function inherit() {
-  const copy = await $fetch<Sheet>(`/api/sheets/${s.value.id}/inherit`, { method: "POST" });
-  await navigateTo(`/sheets/${copy.id}`);
+  const url = props.shareToken ? `/api/shared/${props.shareToken}/inherit` : `/api/sheets/${s.value.id}/inherit`;
+  try {
+    const copy = await $fetch<Sheet>(url, { method: "POST" });
+    await navigateTo(`/sheets/${copy.id}`);
+  } catch (e: any) {
+    if (e?.statusCode === 401 && props.shareToken) return navigateTo({ path: "/login", query: { next: `/s/${props.shareToken}` } });
+    throw e;
+  }
 }
 const print = () => window.print();
 const remove = (id: string) => (s.value.missions = s.value.missions.filter((m) => m.id !== id));

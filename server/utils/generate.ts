@@ -1,9 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { UPLOADS } from "./store";
-import { AGE_LABEL, GeneratedSheet, MISSION_KINDS, type AgeBand, type Feedback, type Photo, type Place, type Sheet } from "../../shared/types";
+import { AGE_LABEL, GeneratedSheet, MISSION_KINDS, type AgeBand, type Feedback, type Place, type Sheet } from "../../shared/types";
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5";
 
@@ -29,9 +26,12 @@ const SYSTEM = `你是親子出遊活動設計師，為家長設計「可列印�
 
 const jsonSchema = z.toJSONSchema(GeneratedSheet) as Record<string, unknown>;
 
-function mediaType(file: string) {
-  const ext = path.extname(file).slice(1).toLowerCase();
-  return ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "image/jpeg";
+/** A photo already loaded for the model (base64, no data: prefix). */
+export type PhotoInput = { ext: string; base64: string };
+
+function mediaType(ext: string) {
+  const e = ext.toLowerCase();
+  return e === "png" ? "image/png" : e === "webp" ? "image/webp" : e === "gif" ? "image/gif" : "image/jpeg";
 }
 
 export function templateSheet(place: Place, band: AgeBand): GeneratedSheet {
@@ -50,17 +50,15 @@ export function templateSheet(place: Place, band: AgeBand): GeneratedSheet {
 }
 
 export async function generateSheet(args: {
-  place: Place; band: AgeBand; photos: Photo[]; feedback: Feedback[]; previous: Sheet[];
+  place: Place; band: AgeBand; photos: PhotoInput[]; feedback: Feedback[]; previous: Sheet[];
 }): Promise<{ sheet: GeneratedSheet; source: "ai" | "template" }> {
   const { place, band, photos, feedback, previous } = args;
   if (!process.env.ANTHROPIC_API_KEY) return { sheet: templateSheet(place, band), source: "template" };
 
-  const images = photos.slice(-6).flatMap((p) => {
-    try {
-      const data = fs.readFileSync(path.join(UPLOADS, p.file)).toString("base64");
-      return [{ type: "image" as const, source: { type: "base64" as const, media_type: mediaType(p.file) as "image/jpeg", data } }];
-    } catch { return []; }
-  });
+  const images = photos.slice(-6).map((p) => ({
+    type: "image" as const,
+    source: { type: "base64" as const, media_type: mediaType(p.ext) as "image/jpeg", data: p.base64 },
+  }));
 
   const past = feedback.map((f) => `- [${f.rating}] ${f.missionTitle}${f.note ? `：${f.note}` : ""}`).join("\n");
   const prev = previous.slice(-2).map((s) => `「${s.title}」: ${s.missions.map((m) => m.title).join("、")}`).join("\n");

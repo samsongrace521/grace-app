@@ -11,7 +11,7 @@ async function upload(e: Event) {
   if (!files?.length) return;
   busy.value = "upload"; err.value = "";
   const fd = new FormData();
-  Array.from(files).forEach((f) => fd.append("files", f));
+  for (const f of Array.from(files)) fd.append("files", await resizeImage(f));
   try { await $fetch(`/api/places/${props.placeId}/photos`, { method: "POST", body: fd }); emit("uploaded"); }
   catch (e: any) { err.value = e?.statusMessage ?? "上傳失敗"; }
   busy.value = "";

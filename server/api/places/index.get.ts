@@ -1,2 +1,1 @@
-import { listPlaces } from "../../utils/store";
-export default defineEventHandler(() => listPlaces());
+export default defineEventHandler(async (event) => (await getStore(event)).listPlaces());
