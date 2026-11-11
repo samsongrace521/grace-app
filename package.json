@@ -1,0 +1,14 @@
+{
+  "name": "grace-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "暫存分享：暫時上傳圖片和影片，知道網址的人都能下載，過期自動刪除",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
