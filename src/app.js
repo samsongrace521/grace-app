@@ -361,16 +361,57 @@ function applyPrefs() {
 
 /* ---------- fullscreen ---------- */
 
-function toggleFullscreen() {
-  if (stage.requestFullscreen && document.fullscreenEnabled) {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else stage.requestFullscreen().catch(() => stage.classList.toggle('fs'));
-  } else {
-    stage.classList.toggle('fs'); // iPhone: CSS-only fullscreen
-    document.body.classList.toggle('noscroll', stage.classList.contains('fs'));
+// Real fullscreen where the browser allows it; otherwise (iPhone, or when the
+// request is refused) the stage is stretched over the page with CSS. The CSS
+// mode adds a history entry so the phone's Back gesture also leaves it.
+const nativeFsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+let cssFs = false;
+
+function syncFsUi() {
+  const on = cssFs || nativeFsElement() === stage;
+  stage.classList.toggle('fs', on);
+  document.body.classList.toggle('noscroll', cssFs);
+  $('#fsBtn').textContent = on ? '離開全螢幕' : '全螢幕';
+}
+
+function setCssFs(on) {
+  if (cssFs === on) return;
+  cssFs = on;
+  if (on) history.pushState({ ktvFs: true }, '');
+  else if (history.state && history.state.ktvFs) history.back();
+  syncFsUi();
+}
+
+function enterFullscreen() {
+  const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  const allowed = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  if (!req || !allowed) { setCssFs(true); return; }
+  try {
+    const p = req.call(stage);
+    if (p && p.catch) p.catch(() => setCssFs(true));
+  } catch {
+    setCssFs(true);
   }
 }
-document.addEventListener('fullscreenchange', () => stage.classList.toggle('fs', document.fullscreenElement === stage));
+
+function exitFullscreen() {
+  if (nativeFsElement()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch { /* already out */ }
+  }
+  setCssFs(false);
+  syncFsUi();
+}
+
+function isFullscreen() { return cssFs || nativeFsElement() === stage; }
+function toggleFullscreen() { if (isFullscreen()) exitFullscreen(); else enterFullscreen(); }
+
+document.addEventListener('fullscreenchange', syncFsUi);
+document.addEventListener('webkitfullscreenchange', syncFsUi);
+window.addEventListener('popstate', () => {
+  // Back gesture while in CSS fullscreen: the entry is already popped, just leave.
+  if (cssFs && !(history.state && history.state.ktvFs)) { cssFs = false; syncFsUi(); }
+});
 
 /* ---------- events ---------- */
 
@@ -426,6 +467,7 @@ $('#toTrad').addEventListener('change', async (e) => {
   rebuild();
 });
 $('#fsBtn').addEventListener('click', toggleFullscreen);
+$('#fsExit').addEventListener('click', exitFullscreen);
 
 $('#applyPaste').addEventListener('click', () => {
   const raw = $('#paste').value.trim();
@@ -462,6 +504,7 @@ document.addEventListener('keydown', (e) => {
     case '[': setOffset(state.offset - 0.1); break;
     case ']': setOffset(state.offset + 0.1); break;
     case 'f': case 'F': toggleFullscreen(); break;
+    case 'Escape': if (cssFs) exitFullscreen(); break;
     default:
   }
 });
