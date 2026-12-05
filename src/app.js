@@ -194,6 +194,7 @@ function loadVideo(id) {
   u.searchParams.set('v', id);
   history.replaceState(null, '', u);
   $('#url').value = `https://youtu.be/${id}`;
+  syncClear();
 
   const saved = store.get(`ktv:v:${id}`, null);
   if (saved && saved.lrc) {
@@ -212,6 +213,7 @@ async function onMeta(meta) {
   state.meta = { ...state.meta, ...meta };
   const q = buildQueries(meta.title, meta.author)[0] || meta.title;
   $('#q').value = q;
+  syncClear();
   await runSearch();
 }
 
@@ -425,6 +427,16 @@ $('#url').addEventListener('paste', () => setTimeout(() => {
   const id = parseVideoId($('#url').value);
   if (id && id !== state.videoId) loadVideo(id);
 }, 0));
+
+// ✕ buttons inside the inputs: clear and focus, ready to paste the next link.
+function syncClear() {
+  for (const b of document.querySelectorAll('[data-clear]')) b.hidden = !document.getElementById(b.dataset.clear).value;
+}
+for (const b of document.querySelectorAll('[data-clear]')) {
+  const input = document.getElementById(b.dataset.clear);
+  input.addEventListener('input', syncClear);
+  b.addEventListener('click', () => { input.value = ''; syncClear(); input.focus(); });
+}
 
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();

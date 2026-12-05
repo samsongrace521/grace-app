@@ -16,7 +16,10 @@
   <h1 class="brand"><span class="mic" aria-hidden="true"></span>KTV 字幕機</h1>
   <form id="urlForm" class="urlbar" autocomplete="off">
     <label class="sr" for="url">YouTube 影片網址</label>
-    <input id="url" name="url" type="url" inputmode="url" placeholder="貼上 YouTube MV 網址，例如 https://youtu.be/…" required>
+    <span class="field">
+      <input id="url" name="url" type="url" inputmode="url" placeholder="貼上 YouTube MV 網址，例如 https://youtu.be/…" required>
+      <button type="button" class="clear" data-clear="url" aria-label="清除網址" title="清除" hidden>✕</button>
+    </span>
     <button type="submit" class="btn primary">載入</button>
   </form>
 </header>
@@ -73,7 +76,10 @@
     <div class="pane" id="pane-results" role="tabpanel" aria-labelledby="tab-results">
       <form id="searchForm" class="row">
         <label class="sr" for="q">搜尋歌名與歌手</label>
-        <input id="q" type="search" placeholder="歌名 歌手">
+        <span class="field">
+          <input id="q" type="search" placeholder="歌名 歌手">
+          <button type="button" class="clear" data-clear="q" aria-label="清除搜尋字" title="清除" hidden>✕</button>
+        </span>
         <button class="btn" type="submit">搜尋</button>
       </form>
       <p class="hint" id="queriesUsed"></p>
