@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>KTV 字幕機</title>
-<meta name="description" content="貼上 YouTube MV 連結，自動找歌詞並加上 KTV 逐字填色字幕。">
+<meta name="description" content="輸入歌名或貼上 YouTube MV 連結，自動找歌詞並加上 KTV 逐字填色字幕。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -15,21 +15,47 @@
 <header class="top">
   <h1 class="brand"><span class="mic" aria-hidden="true"></span>KTV 字幕機</h1>
   <form id="urlForm" class="urlbar" autocomplete="off">
-    <label class="sr" for="url">YouTube 影片網址</label>
+    <label class="sr" for="url">歌名或 YouTube 影片網址</label>
     <span class="field">
-      <input id="url" name="url" type="url" inputmode="url" placeholder="貼上 YouTube MV 網址，例如 https://youtu.be/…" required>
-      <button type="button" class="clear" data-clear="url" aria-label="清除網址" title="清除" hidden>✕</button>
+      <input id="url" name="url" type="search" enterkeyhint="search" placeholder="輸入歌名找 MV，或貼上 YouTube 網址" required>
+      <button type="button" class="clear" data-clear="url" aria-label="清除" title="清除" hidden>✕</button>
     </span>
-    <button type="submit" class="btn primary">載入</button>
+    <button type="submit" class="btn primary">搜尋</button>
   </form>
 </header>
+
+<section id="yt" class="yt" aria-labelledby="ytTitle" hidden>
+  <div class="ythead">
+    <h2 id="ytTitle" class="ytt"></h2>
+    <button type="button" class="btn sm ghost" id="ytClose">收起</button>
+  </div>
+  <div id="ytNoKey" class="ytnokey" hidden>
+    <p>要在這裡直接搜尋 YouTube，需要先設定一組免費的「YouTube API 金鑰」，設定一次就好（做法見<a href="https://github.com/samsongrace521/grace-app#youtube-搜尋設定" target="_blank" rel="noopener">說明</a>）。設定好之前，可以先用下面的「到 YouTube 搜尋」。</p>
+  </div>
+  <p id="ytMsg" class="hint" role="status"></p>
+  <ol id="ytList" class="ytlist"></ol>
+  <div class="ytfoot">
+    <a id="ytOpen" class="btn sm" target="_blank" rel="noopener">到 YouTube 搜尋 ↗</a>
+    <span class="hint">找到 MV 後，複製網址貼回上面的框框。</span>
+    <details class="keybox" id="keyBox">
+      <summary>API 金鑰設定</summary>
+      <form id="keyForm" class="row" autocomplete="off">
+        <label class="sr" for="ytKey">YouTube API 金鑰</label>
+        <input id="ytKey" type="password" placeholder="貼上金鑰（AIza 開頭）">
+        <button class="btn sm" type="submit">儲存</button>
+        <button class="btn sm ghost" type="button" id="keyRemove">移除</button>
+      </form>
+      <p class="hint">金鑰只存在這台裝置的瀏覽器裡。</p>
+    </details>
+  </div>
+</section>
 
 <main class="layout">
   <section class="stagecol">
     <div id="stage" class="stage">
       <div class="video"><div id="player"></div>
         <div id="empty" class="empty-state">
-          <p class="big">貼上 MV 網址，開始唱。</p>
+          <p class="big">輸入歌名或貼上 MV 網址，開始唱。</p>
           <p>會自動抓歌名、搜尋有時間軸的歌詞，並在畫面上加上逐字填色的 KTV 字幕。</p>
         </div>
       </div>

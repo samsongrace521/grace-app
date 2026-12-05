@@ -4,6 +4,8 @@ import { findLyrics, isConfident } from './lyrics-api.js';
 import { parseLrc, parsePlain, toLrc, isLrc } from './lrc.js';
 import { buildTimeline } from './timing.js';
 import { parseVideoId, buildQueries } from './search.js';
+import { searchVideos, looksLikeLink } from './youtube-search.js';
+import { YOUTUBE_API_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const OPENCC_URL = 'https://cdn.jsdelivr.net/npm/opencc-js@1.4.2/dist/umd/full.js';
@@ -182,7 +184,7 @@ function applyRecord(rec, { auto = false } = {}) {
 
 /* ---------- loading a video ---------- */
 
-function loadVideo(id) {
+function loadVideo(id, { keepBox = false } = {}) {
   if (state.tap) endTap(false);
   state.videoId = id;
   state.results = [];
@@ -193,7 +195,7 @@ function loadVideo(id) {
   const u = new URL(location.href);
   u.searchParams.set('v', id);
   history.replaceState(null, '', u);
-  $('#url').value = `https://youtu.be/${id}`;
+  if (!keepBox) $('#url').value = `https://youtu.be/${id}`;
   syncClear();
 
   const saved = store.get(`ktv:v:${id}`, null);
@@ -247,6 +249,72 @@ async function runSearch(extraQuery) {
     status(`歌詞搜尋失敗：${e.message}`, true);
   }
 }
+
+/* ---------- YouTube search by song name ---------- */
+
+const ytKey = () => store.get('ktv:ytkey', '') || YOUTUBE_API_KEY;
+const ytCache = new Map();
+let ytAbort = null;
+let ytQuery = '';
+
+async function searchYouTube(q) {
+  ytQuery = q;
+  const panel = $('#yt');
+  panel.hidden = false;
+  $('#ytTitle').textContent = `「${q}」的 YouTube 搜尋結果`;
+  $('#ytOpen').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  const key = ytKey();
+  $('#ytNoKey').hidden = !!key;
+  const list = $('#ytList');
+  const msg = $('#ytMsg');
+  if (!key) {
+    list.innerHTML = '';
+    msg.textContent = '';
+    $('#keyBox').open = true;
+    return;
+  }
+  if (ytAbort) ytAbort.abort();
+  ytAbort = new AbortController();
+  msg.textContent = '搜尋中…';
+  list.innerHTML = '';
+  try {
+    const vids = ytCache.get(q) || await searchVideos(q, key, { signal: ytAbort.signal });
+    ytCache.set(q, vids);
+    if (q !== ytQuery) return;
+    msg.textContent = vids.length ? '點一支 MV 開始唱（只列出可以在這裡播放的影片）。' : '沒有找到可以在這裡播放的影片，換個關鍵字試試（例如加上歌手名）。';
+    list.innerHTML = vids.map((v) => `<li><button type="button" data-vid="${esc(v.id)}">
+      <span class="th"><img src="${esc(v.thumb)}" alt="" loading="lazy">${v.duration ? `<span class="dur">${mmss(v.duration)}</span>` : v.live ? '<span class="dur">直播</span>' : ''}</span>
+      <span class="vt">${esc(v.title)}</span><span class="vc">${esc(v.channel)}</span></button></li>`).join('');
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    msg.textContent = e.message;
+  }
+}
+
+$('#ytList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-vid]');
+  if (!b) return;
+  $('#yt').hidden = true;
+  loadVideo(b.dataset.vid, { keepBox: true });
+  stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#ytClose').addEventListener('click', () => { $('#yt').hidden = true; });
+$('#keyForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const k = $('#ytKey').value.trim();
+  if (!k) return;
+  store.set('ktv:ytkey', k);
+  $('#ytKey').value = '';
+  $('#keyBox').open = false;
+  ytCache.clear();
+  if (ytQuery) searchYouTube(ytQuery);
+});
+$('#keyRemove').addEventListener('click', () => {
+  store.set('ktv:ytkey', '');
+  ytCache.clear();
+  $('#ytMsg').textContent = YOUTUBE_API_KEY ? '已移除這台裝置的金鑰，改用網站預設的金鑰。' : '已移除金鑰。';
+  $('#ytNoKey').hidden = !!ytKey();
+});
 
 /* ---------- tap-to-sync ---------- */
 
@@ -419,13 +487,18 @@ window.addEventListener('popstate', () => {
 
 $('#urlForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const id = parseVideoId($('#url').value);
+  const raw = $('#url').value.trim();
+  if (!raw) return;
+  if (!looksLikeLink(raw)) { searchYouTube(raw); return; }
+  const id = parseVideoId(raw);
   if (!id) { status('看不懂這個網址，請貼 YouTube 影片連結（youtube.com/watch?v=… 或 youtu.be/…）。', true); return; }
+  $('#yt').hidden = true;
   loadVideo(id);
 });
 $('#url').addEventListener('paste', () => setTimeout(() => {
-  const id = parseVideoId($('#url').value);
-  if (id && id !== state.videoId) loadVideo(id);
+  const raw = $('#url').value.trim();
+  const id = looksLikeLink(raw) && parseVideoId(raw);
+  if (id && id !== state.videoId) { $('#yt').hidden = true; loadVideo(id); }
 }, 0));
 
 // ✕ buttons inside the inputs: clear and focus, ready to paste the next link.

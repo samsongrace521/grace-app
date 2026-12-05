@@ -56,7 +56,7 @@ kbd {
 }
 .clear:hover { color: var(--ink); background: var(--panel2); }
 .clear[hidden] { display: none; }
-input[type=url], input[type=search], textarea {
+input[type=url], input[type=search], input[type=password], textarea {
   width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; min-height: 44px;
 }
@@ -73,6 +73,43 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px
 .btn.sm { min-height: 36px; padding: 4px 12px; font-size: 14px; }
 .btn.ghost { background: transparent; }
 .btn[disabled] { opacity: .5; cursor: default; }
+
+/* YouTube search results */
+.yt {
+  max-width: 1600px; margin: 0 auto 20px; padding: 14px max(3vw, 16px) 16px;
+}
+.yt > * { max-width: 100%; }
+.ythead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ytt { margin: 0; font-size: 18px; font-weight: 700; }
+.ytnokey { background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r); padding: 4px 14px; margin: 10px 0; }
+.ytnokey p { margin: 8px 0; }
+.ytlist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+.ytlist button {
+  width: 100%; display: grid; gap: 6px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0 0 10px; overflow: hidden;
+}
+.ytlist button:hover { border-color: var(--accent); }
+.ytlist .th { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.ytlist img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ytlist .dur {
+  position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.8); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 1px 6px; border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+.ytlist .vt { padding: 0 10px; font-weight: 700; font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ytlist .vc { padding: 0 10px; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ytfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.ytfoot a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.keybox { margin-left: auto; font-size: 14px; color: var(--dim); }
+.keybox summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.keybox[open] { flex-basis: 100%; margin-left: 0; }
+.keybox .row input { max-width: 420px; }
+@media (max-width: 600px) {
+  .ytlist { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ytlist button { grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 0; gap: 2px 0; }
+  .ytlist .th { grid-row: 1 / 4; }
+  .ytlist .vt { padding-top: 8px; font-size: 14px; }
+  .keybox { margin-left: 0; }
+}
 
 /* Layout */
 .layout {
