@@ -9,4 +9,4 @@
 //
 // Leave it empty to have each visitor enter their own key in the page instead
 // (stored only in that browser).
-export const YOUTUBE_API_KEY = '';
+export const YOUTUBE_API_KEY = 'AIzaSyBRqABnktdkdiIsvbEmiQDjHuYn5J3faWY';
